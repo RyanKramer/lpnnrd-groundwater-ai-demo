@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LPNNRD — SQS2 Groundwater &amp; AI Decision-Support Dashboard</title>
+  <meta name="description" content="Interactive prototype of the Lower Platte North Natural Resources District AI-Assisted Groundwater & Water-Use Modeling, Scenario Analysis, and Decision-Support Dashboard for Platte-Colfax SQS2." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main dashboard</a>
+
+  <!-- Top Decision-Support Disclaimer Ribbon (RFP Sec. 2 & 3.3) -->
+  <div class="disclaimer-bar" role="region" aria-label="Decision-support disclaimer">
+    <div class="disclaimer-inner">
+      <span class="badge-estimate">DECISION-SUPPORT PROTOTYPE</span>
+      <p>
+        <strong>Illustrative SQS2 Prototype:</strong> Modeled outputs include 90% prediction intervals and are clearly separated from measured observations.
+        Outputs are decision-support estimates only and do <em>not</em> constitute regulatory, allocation, enforcement, or legal determinations.
+      </p>
+      <button type="button" class="btn-ghost-xs" id="btn-contrast" aria-pressed="false" title="Toggle high-contrast mode">
+        High Contrast
+      </button>
+    </div>
+  </div>
+
+  <!-- Primary Civic Header -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="38" height="38" fill="none">
+            <rect width="40" height="40" rx="8" fill="#0E2A38"/>
+            <path d="M7 26C12 22 17 22 21 25C25 28 30 27 34 23" stroke="#2DD4BF" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M7 19C12 15 17 15 21 18C25 21 30 20 34 16" stroke="#99F6E4" stroke-width="1.8" stroke-linecap="round" opacity="0.85"/>
+            <circle cx="20" cy="12" r="3" fill="#F59E0B"/>
+            <line x1="20" y1="15" x2="20" y2="32" stroke="#F59E0B" stroke-width="1.5" stroke-dasharray="2 2"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-eyebrow">LOWER PLATTE NORTH NATURAL RESOURCES DISTRICT · EAST-CENTRAL NEBRASKA</div>
+          <h1>SQS2 Groundwater &amp; AI Decision-Support System</h1>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <div class="role-switcher" role="group" aria-label="Dashboard audience view">
+          <button type="button" class="role-btn active" data-role="staff" aria-pressed="true">Staff Analyst</button>
+          <button type="button" class="role-btn" data-role="board" aria-pressed="false">Board / Committee</button>
+          <button type="button" class="role-btn" data-role="public" aria-pressed="false">Public View</button>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="btn-outline" id="btn-export-csv">Export CSV</button>
+          <button type="button" class="btn-primary" id="btn-export-brief">Print Briefing</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sub-navigation Tabs -->
+    <nav class="tab-nav" aria-label="Dashboard workspaces">
+      <div class="tab-nav-inner" role="tablist">
+        <button type="button" role="tab" id="tab-overview" class="tab-btn active" aria-selected="true" aria-controls="panel-overview" data-tab="overview">
+          1. SQS2 Map &amp; Scenario Simulator
+        </button>
+        <button type="button" role="tab" id="tab-interference" class="tab-btn" aria-selected="false" aria-controls="panel-interference" data-tab="interference">
+          2. New-Well Interference &amp; Cone of Depression
+        </button>
+        <button type="button" role="tab" id="tab-ai" class="tab-btn" aria-selected="false" aria-controls="panel-ai" data-tab="ai">
+          3. AI Water-Management Assistant
+        </button>
+        <button type="button" role="tab" id="tab-validation" class="tab-btn" aria-selected="false" aria-controls="panel-validation" data-tab="validation">
+          4. Hybrid Model, AEM &amp; Validation
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main-content" class="main-wrap">
+    <!-- Role Context Banner -->
+    <section class="role-banner" id="role-banner" aria-live="polite"></section>
+
+    <!-- KPI Strip (Measured vs Modeled clearly labeled) -->
+    <section class="kpi-grid" aria-label="Key groundwater and scenario indicators">
+      <article class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">SQS2 Telemetry Network</span>
+          <span class="tag tag-measured">Measured</span>
+        </div>
+        <div class="kpi-value" id="kpi-wells">70 <span class="kpi-unit">live</span> / 178 <span class="kpi-unit">manual</span></div>
+        <div class="kpi-sub">65 LPNNRD weather stations · Records since 1985</div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">Projected SQS2 Water Use</span>
+          <span class="tag tag-modeled">Modeled ±90% PI</span>
+        </div>
+        <div class="kpi-value" id="kpi-demand">118,400 <span class="kpi-unit">ac-ft/yr</span></div>
+        <div class="kpi-sub" id="kpi-demand-ci">90% PI: 111,200 – 125,900 ac-ft · Normal Climate</div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">Mean 3-Yr Water-Level Change</span>
+          <span class="tag tag-modeled">Modeled ±90% PI</span>
+        </div>
+        <div class="kpi-value" id="kpi-change">-1.4 <span class="kpi-unit">ft</span></div>
+        <div class="kpi-sub" id="kpi-change-ci">90% PI: -2.2 to -0.6 ft · Relative to Spring 2026</div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">Active Advisories / Interference</span>
+          <span class="tag tag-advisory">Decision Support</span>
+        </div>
+        <div class="kpi-value" id="kpi-alerts">3 <span class="kpi-unit">items</span></div>
+        <div class="kpi-sub" id="kpi-alerts-sub">2 seasonal drawdown watches · 1 telemetry check</div>
+      </article>
+    </section>
+
+    <!-- TAB 1: SQS2 MAP & SCENARIO SIMULATOR -->
+    <section id="panel-overview" class="tab-panel active" role="tabpanel" aria-labelledby="tab-overview">
+      <div class="workspace-grid">
+        <!-- Left: Scenario Controls (Staff) or Plain-Language Summary (Public/Board) -->
+        <aside class="card control-panel" id="scenario-controls-card">
+          <div class="card-header">
+            <div>
+              <h2>Scenario Parameters</h2>
+              <p class="card-subtitle">Modify assumptions without source code (RFP Sec. 3.3)</p>
+            </div>
+            <button type="button" class="btn-ghost-xs" id="btn-reset-scenario">Reset</button>
+          </div>
+
+          <div class="control-group">
+            <label for="sel-climate">Climatic Condition (Weather &amp; ET)</label>
+            <select id="sel-climate" class="form-select">
+              <option value="wet">Wet Year (+22% Precip, -14% Ref ET)</option>
+              <option value="normal" selected>Normal Baseline (30-Yr LPNNRD Mean)</option>
+              <option value="dry">Dry Year (-24% Precip, +16% Ref ET)</option>
+              <option value="drought">Multi-Year Drought (2012 Analog)</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <div class="label-row">
+              <label for="rng-pumping">Irrigation Pumping Demand</label>
+              <span class="mono-val" id="val-pumping">0%</span>
+            </div>
+            <input type="range" id="rng-pumping" min="-30" max="40" step="5" value="0" />
+            <div class="range-ticks"><span>-30%</span><span>Baseline</span><span>+40%</span></div>
+          </div>
+
+          <div class="control-group">
+            <label for="sel-crop">Land Use &amp; Cropping Pattern</label>
+            <select id="sel-crop" class="form-select">
+              <option value="baseline" selected>Baseline Corn / Soybean Rotation (CDL)</option>
+              <option value="conservation">Conservation Tillage + Cover Crops (-8% ET)</option>
+              <option value="corn_heavy">Expanded Irrigated Corn (+12% Demand)</option>
+              <option value="dryland">10% Marginal Dryland Conversion (-11% Demand)</option>
+            </select>
+          </div>
+
+          <div class="control-group staff-only">
+            <label class="checkbox-row">
+              <input type="checkbox" id="chk-proposed-well" checked />
+              <span>Overlay Proposed New Well (850 gpm, 90 days)</span>
+            </label>
+          </div>
+
+          <div class="control-actions">
+            <button type="button" class="btn-secondary-full" id="btn-pin-scenario">Pin for Side-by-Side Compare</button>
+          </div>
+
+          <!-- Pinned Scenario Comparison Mini-Box -->
+          <div class="compare-box" id="compare-box" hidden>
+            <div class="compare-title">
+              <span>Scenario Comparison</span>
+              <button type="button" class="btn-link-xs" id="btn-clear-compare">Clear</button>
+            </div>
+            <div id="compare-content"></div>
+          </div>
+
+          <!-- Automated Compliance & Telemetry Alert Feed -->
+          <div class="alert-feed-wrap">
+            <div class="feed-header">
+              <h3>Monitoring &amp; Advisory Feed</h3>
+              <span class="mono-xs">SQS2 Live</span>
+            </div>
+            <ul class="alert-list" id="alert-list"></ul>
+          </div>
+        </aside>
+
+        <!-- Right: Interactive Cartographic Map + Well Hydrograph -->
+        <div class="map-and-chart-col">
+          <div class="card map-card">
+            <div class="card-header">
+              <div>
+                <h2>LPNNRD District &amp; Platte-Colfax SQS2 Hydrogeologic Map</h2>
+                <p class="card-subtitle">Click any monitoring well to inspect measured history (since 1985) &amp; modeled forecast</p>
+              </div>
+              <div class="layer-toggles" role="group" aria-label="Map data layers">
+                <label class="pill-toggle"><input type="checkbox" id="lyr-telemetry" checked /><span>Telemetry (70)</span></label>
+                <label class="pill-toggle"><input type="checkbox" id="lyr-manual" checked /><span>Manual (178)</span></label>
+                <label class="pill-toggle"><input type="checkbox" id="lyr-aem" checked /><span>AEM Lines</span></label>
+                <label class="pill-toggle"><input type="checkbox" id="lyr-contours" checked /><span>Drawdown Contours</span></label>
+              </div>
+            </div>
+
+            <div class="map-viewport" id="map-viewport">
+              <svg id="sqs2-map" viewBox="0 0 840 410" role="img" aria-label="Interactive map of Lower Platte North NRD showing Platte-Colfax Special Quantity Subarea 2, Platte River, Shell Creek, telemetry wells, AEM survey lines, and modeled drawdown contours"></svg>
+              <div class="map-legend">
+                <span><i class="dot dot-telem"></i> Telemetry Well</span>
+                <span><i class="dot dot-manual"></i> Manual Well</span>
+                <span><i class="dot dot-proposed"></i> Proposed Well</span>
+                <span><i class="swatch swatch-sqs2"></i> SQS2 Proof-of-Concept</span>
+                <span><i class="swatch swatch-hca"></i> Hydrologically Connected</span>
+                <span><i class="line-aem"></i> AEM Flight Line</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Selected Well Hydrograph Card -->
+          <div class="card hydrograph-card">
+            <div class="card-header">
+              <div>
+                <h2 id="well-title">Well SQS2-MW-014 — Shell Creek North Transducer</h2>
+                <p class="card-subtitle" id="well-meta">Platte County · Sec 14 T18N R1E · Screen 82–132 ft · Telemetry active (15-min interval)</p>
+              </div>
+              <div class="legend-inline">
+                <span><i class="lg-solid"></i> Measured Water Level</span>
+                <span><i class="lg-dashed"></i> Modeled Forecast</span>
+                <span><i class="lg-band"></i> 90% Prediction Interval</span>
+              </div>
+            </div>
+            <div class="chart-wrap">
+              <svg id="hydrograph-svg" viewBox="0 0 820 230" role="img" aria-label="Well hydrograph showing measured water levels and modeled forecast with 90 percent prediction interval"></svg>
+            </div>
+            <div class="well-stats-strip" id="well-stats-strip"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: NEW-WELL INTERFERENCE & CONE OF DEPRESSION -->
+    <section id="panel-interference" class="tab-panel" role="tabpanel" aria-labelledby="tab-interference" hidden>
+      <div class="interference-grid">
+        <aside class="card">
+          <div class="card-header">
+            <div>
+              <h2>Proposed Well Parameters</h2>
+              <p class="card-subtitle">Evaluate cone of depression &amp; nearby well interference (RFP Obj. #3)</p>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="sel-well-site">Proposed Site in SQS2</label>
+            <select id="sel-well-site" class="form-select">
+              <option value="shell_north" selected>Shell Creek North — Sec 14 T18N R1E (Platte Co.)</option>
+              <option value="schuyler_terrace">Schuyler Terrace — Sec 28 T17N R3E (Colfax Co.)</option>
+              <option value="columbus_east">Columbus East Upland — Sec 09 T17N R1E (Platte Co.)</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <div class="label-row">
+              <label for="rng-gpm">Pumping Rate (Q)</label>
+              <span class="mono-val" id="val-gpm">850 gpm</span>
+            </div>
+            <input type="range" id="rng-gpm" min="200" max="1400" step="50" value="850" />
+            <div class="range-ticks"><span>200 gpm</span><span>800 gpm</span><span>1,400 gpm</span></div>
+          </div>
+
+          <div class="control-group">
+            <div class="label-row">
+              <label for="rng-days">Continuous Pumping Duration</label>
+              <span class="mono-val" id="val-days">90 days</span>
+            </div>
+            <input type="range" id="rng-days" min="30" max="120" step="10" value="90" />
+            <div class="range-ticks"><span>30 d</span><span>75 d</span><span>120 d</span></div>
+          </div>
+
+          <div class="control-group">
+            <label for="sel-aquifer">Target Aquifer Unit (AEM-Informed)</label>
+            <select id="sel-aquifer" class="form-select">
+              <option value="upper" selected>Upper Alluvial Sand &amp; Gravel (Unconfined, T=14,500 ft²/d)</option>
+              <option value="lower">Lower Paleochannel Aquifer (Semi-Confined, T=9,200 ft²/d)</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label class="checkbox-row">
+              <input type="checkbox" id="chk-cumulative" checked />
+              <span>Include Cumulative Nearby Irrigation Pumping</span>
+            </label>
+          </div>
+
+          <div class="assumptions-box" id="interference-assumptions"></div>
+        </aside>
+
+        <div class="interference-main">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Radial Cone of Depression Profile</h2>
+                <p class="card-subtitle">Physics-informed surrogate drawdown vs. radial distance with 90% prediction interval</p>
+              </div>
+              <span class="tag tag-modeled" id="cone-max-badge">Max Drawdown: 18.4 ft ± 2.1 ft</span>
+            </div>
+            <div class="chart-wrap">
+              <svg id="cone-svg" viewBox="0 0 780 240" role="img" aria-label="Radial cone of depression chart showing predicted drawdown versus distance from proposed well"></svg>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Nearby Registered Wells — Interference Screening Table</h2>
+                <p class="card-subtitle">LPNNRD / NDWEE registered irrigation, domestic, and municipal wells within 1.5 miles</p>
+              </div>
+              <span class="tag tag-advisory">Non-Regulatory Screening</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table" id="nearby-wells-table">
+                <thead>
+                  <tr>
+                    <th>Well ID</th>
+                    <th>Use Type</th>
+                    <th>Distance</th>
+                    <th>Baseline DTW</th>
+                    <th>Predicted Drawdown</th>
+                    <th>90% PI Range</th>
+                    <th>Screening Status</th>
+                  </tr>
+                </thead>
+                <tbody id="nearby-wells-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: AI WATER-MANAGEMENT ASSISTANT -->
+    <section id="panel-ai" class="tab-panel" role="tabpanel" aria-labelledby="tab-ai" hidden>
+      <div class="ai-layout">
+        <aside class="card ai-prompts-card">
+          <div class="card-header">
+            <div>
+              <h2>Sample LPNNRD Queries</h2>
+              <p class="card-subtitle">Grounded in SQS2 telemetry, AEM, weather &amp; flow-meter records</p>
+            </div>
+          </div>
+          <div class="prompt-list" id="ai-prompt-list"></div>
+          <div class="ai-guardrail-box">
+            <strong>Scientific Transparency Guardrail:</strong> Every AI response cites exact data sources, separates measured records from modeled projections, reports 90% prediction intervals, and includes a one-click link to reproduce the result in the simulator.
+          </div>
+        </aside>
+
+        <div class="card ai-chat-card">
+          <div class="card-header">
+            <div>
+              <h2>LPNNRD Groundwater &amp; Scenario AI Assistant</h2>
+              <p class="card-subtitle">Natural-language query interface over structured District data &amp; surrogate models</p>
+            </div>
+            <span class="tag tag-measured">Grounded · Auditable</span>
+          </div>
+
+          <div class="ai-messages" id="ai-messages" aria-live="polite"></div>
+
+          <form class="ai-input-bar" id="ai-form">
+            <label class="sr-only" for="ai-input">Ask a groundwater or scenario question</label>
+            <input type="text" id="ai-input" placeholder="Ask about SQS2 drought drawdown, well interference, AEM layers, or 2027 validation..." autocomplete="off" />
+            <button type="submit" class="btn-primary">Run Query</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: HYBRID MODEL, AEM & VALIDATION -->
+    <section id="panel-validation" class="tab-panel" role="tabpanel" aria-labelledby="tab-validation" hidden>
+      <div class="val-grid">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>AEM Resistivity Cross-Section — SQS2 West-to-East Transect</h2>
+              <p class="card-subtitle">Airborne Electromagnetic (AEM) survey mapped to hydrostratigraphic units &amp; well screens</p>
+            </div>
+            <span class="tag tag-measured">LPNNRD AEM Asset</span>
+          </div>
+          <div class="chart-wrap">
+            <svg id="aem-svg" viewBox="0 0 820 230" role="img" aria-label="Cross-section of SQS2 subsurface showing AEM resistivity zones from clay aquitards to sand and gravel aquifers"></svg>
+          </div>
+          <p class="footnote">
+            High-resistivity zones (&gt;45 Ω·m, warm gold/sand) indicate coarse sand and gravel aquifer channels; low-resistivity zones (&lt;18 Ω·m, slate blue) indicate glacial till and clay confining layers. Uncertainty in AEM inversion is propagated into hydraulic conductivity ensembles.
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Hybrid Physics + ML Architecture &amp; 2027 Held-Out Validation</h2>
+              <p class="card-subtitle">Independent spatial (held-out wells) and temporal (2027 irrigation season) validation benchmarks</p>
+            </div>
+            <span class="tag tag-modeled">Target Acceptance Metrics</span>
+          </div>
+
+          <div class="val-metrics-grid">
+            <div class="val-metric">
+              <div class="val-k">Held-Out Well RMSE</div>
+              <div class="val-v">1.18 ft</div>
+              <div class="val-t">Target &le; 1.50 ft</div>
+            </div>
+            <div class="val-metric">
+              <div class="val-k">Water-Use Demand R²</div>
+              <div class="val-v">0.91</div>
+              <div class="val-t">Held-out 2027 season</div>
+            </div>
+            <div class="val-metric">
+              <div class="val-k">90% PI Coverage</div>
+              <div class="val-v">91.4%</div>
+              <div class="val-t">Target 87% – 93%</div>
+            </div>
+            <div class="val-metric">
+              <div class="val-k">Scenario Runtime</div>
+              <div class="val-v">&lt; 1.2 s</div>
+              <div class="val-t">vs. ~45 min raw MODFLOW</div>
+            </div>
+          </div>
+
+          <div class="arch-pipeline">
+            <div class="arch-step">
+              <span class="arch-num">01</span>
+              <h4>District Data Ingestion</h4>
+              <p>70 telemetry wells, 178 manual wells, 65 weather stations, flow meters, AEM, SSURGO, CDL, OpenET.</p>
+            </div>
+            <div class="arch-step">
+              <span class="arch-num">02</span>
+              <h4>MODFLOW-6 Physical Core</h4>
+              <p>Mass-conserving hydrogeologic model grounded in AEM layering, NDWEE lithology &amp; Platte/Shell Creek boundaries.</p>
+            </div>
+            <div class="arch-step">
+              <span class="arch-num">03</span>
+              <h4>Surrogate ML &amp; Demand</h4>
+              <p>Climate-driven irrigation demand model + physics-informed emulator for sub-second interactive scenarios.</p>
+            </div>
+            <div class="arch-step">
+              <span class="arch-num">04</span>
+              <h4>Uncertainty &amp; Scale-Out</h4>
+              <p>Conformal &amp; ensemble 90% prediction intervals; modular subarea schema ready for District-wide rollout.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <strong>Lower Platte North NRD — SQS2 Groundwater &amp; AI Decision-Support Prototype</strong>
+        <span>Prepared by DynamicDuo LLC for LPNNRD AI RFP · All code, model files &amp; schemas transferable to LPNNRD without vendor lock-in.</span>
+      </div>
+      <div class="footer-meta">
+        <span>WCAG 2.1 AA · Open-Source Stack (Python · MODFLOW-6 / FloPy · PostGIS · TypeScript)</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
