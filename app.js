@@ -133,7 +133,7 @@
 
     // Platte-Colfax SQS2 Proof-of-Concept Box (Appendix 1)
     parts.push(`<rect x="260" y="96" width="166" height="68" rx="4" fill="#FDE68A" fill-opacity="0.72" stroke="#B45309" stroke-width="2.4"/>`);
-    parts.push(`<rect x="260" y="75" width="166" height="19" rx="3" fill="#78350F"/><text x="343" y="88" text-anchor="middle" font-family="IBM Plex Mono" font-size="9.5" font-weight="600" fill="#FEF3C7">SQS2 PROOF-OF-CONCEPT</text>`);
+    parts.push(`<rect x="260" y="74" width="166" height="19" rx="3" fill="#78350F"/><text x="343" y="87" text-anchor="middle" font-family="IBM Plex Mono" font-size="9.5" font-weight="600" fill="#FEF3C7">SQS2 PROOF-OF-CONCEPT</text>`);
 
     // Rivers: Platte River & Shell Creek
     parts.push(`<path d="M 195 256 Q 310 208 420 185 T 665 186 Q 718 232 745 352" fill="none" stroke="#0284C7" stroke-width="3.2" stroke-linecap="round"/>`);
@@ -598,3 +598,46 @@
   $("lyr-contours").addEventListener("change", e => { state.layers.contours = e.target.checked; renderMap(); });
 
   $("btn-reset-scenario").addEventListener("click", () => {
+    state.climate = "normal"; state.pumpingPct = 0; state.crop = "baseline"; state.showProposedWell = true;
+    $("sel-climate").value = "normal"; $("rng-pumping").value = 0; $("val-pumping").textContent = "0%";
+    $("sel-crop").value = "baseline"; $("chk-proposed-well").checked = true;
+    renderAll();
+  });
+
+  $("btn-pin-scenario").addEventListener("click", () => {
+    const cur = computeScenario();
+    state.pinned = { label: `${state.climate}, ${state.pumpingPct >= 0 ? "+" : ""}${state.pumpingPct}%`, demand: cur.demand, mean3yr: cur.mean3yr };
+    renderCompare();
+  });
+  $("btn-clear-compare").addEventListener("click", () => { state.pinned = null; renderCompare(); });
+
+  // Interference controls
+  $("sel-well-site").addEventListener("change", e => { state.siteKey = e.target.value; renderInterference(); renderMap(); });
+  $("rng-gpm").addEventListener("input", e => { state.gpm = Number(e.target.value); $("val-gpm").textContent = state.gpm + " gpm"; renderInterference(); });
+  $("rng-days").addEventListener("input", e => { state.days = Number(e.target.value); $("val-days").textContent = state.days + " days"; renderInterference(); });
+  $("sel-aquifer").addEventListener("change", e => { state.aquifer = e.target.value; renderInterference(); });
+  $("chk-cumulative").addEventListener("change", e => { state.cumulative = e.target.checked; renderInterference(); });
+
+  // AI Form
+  $("ai-form").addEventListener("submit", e => {
+    e.preventDefault();
+    const val = $("ai-input").value.trim();
+    if (!val) return;
+    $("ai-input").value = "";
+    handleCustomQuery(val);
+  });
+
+  // High contrast & Exports
+  $("btn-contrast").addEventListener("click", e => {
+    const on = document.body.classList.toggle("high-contrast");
+    e.target.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  $("btn-export-csv").addEventListener("click", exportCsv);
+  $("btn-export-brief").addEventListener("click", () => window.print());
+
+  // Init
+  initAiPanel();
+  renderAemCrossSection();
+  renderInterference();
+  renderAll();
+})();
